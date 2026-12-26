@@ -89,6 +89,7 @@ h2 { margin: 0; font-size: 1.25rem; text-align: center; }
 .msg.typing { opacity: .7; letter-spacing: .3em; }
 #chips { display: flex; gap: .45rem; overflow-x: auto; padding: .45rem .8rem; touch-action: pan-x; scrollbar-width: none; }
 #chips::-webkit-scrollbar { display: none; }
+#chips > button.chip-video { background: #fff0f2; border-color: #ff7a8c; box-shadow: 0 3px 0 #e8a0aa; font-weight: 700; }
 #chips button { flex: none; background: #fff; border: 3px solid var(--blue); border-radius: 99px; padding: .45rem .9rem; font-size: 1rem; min-height: 2.8rem; box-shadow: 0 3px 0 #9ad3ec; white-space: nowrap; }
 .inputRow { display: flex; gap: .5rem; padding: .3rem .8rem .7rem; }
 .inputRow input { flex: 1; min-width: 0; font-size: 1.05rem; padding: .6rem .9rem; border: 3px solid #f0d9a8; border-radius: 1.1rem; background: #fff; }

@@ -800,6 +800,13 @@ export function addSantaGear(P) {
   const tip = new THREE.Mesh(new THREE.BoxGeometry(br * 0.3, br * 0.1, br * 0.11), mat('#ffffff')); tip.position.set(br * 0.31, P.cy + br * 0.06, br * 0.7); tip.rotation.z = 0.12; sc.add(tip);
   sc.visible = false; P.body.add(sc); P.santaScarf = sc;
 }
+// ふゆの マフラー (クリスマスの あと)
+export function addWinterScarf(P, color) {
+  const br = P.br || 0.5, sc = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.TorusGeometry(br * 0.72, br * 0.15, 8, 22), mat(color)); t.rotation.x = Math.PI / 2; t.position.set(0, P.cy + br * 0.72, 0.03); sc.add(t);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(br * 0.3, br * 0.65, br * 0.1), mat(color)); tail.position.set(-br * 0.26, P.cy + br * 0.4, br * 0.7); tail.rotation.z = -0.12; sc.add(tail);
+  sc.visible = false; P.body.add(sc); P.winterScarf = sc;
+}
 export function setSanta(P, on) { if (P.santaHat) P.santaHat.visible = on; if (P.santaScarf) P.santaScarf.visible = on; }
 
 // ニット帽 (初雪のポコの赤い帽子)

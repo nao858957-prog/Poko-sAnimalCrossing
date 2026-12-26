@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeAnimal, makeAvatar, animate, faceDir, makeLabel, spawnFx, updateFx, AVATAR_OPTS, addSantaGear, setSanta } from './models.js';
+import { makeAnimal, makeAvatar, animate, faceDir, makeLabel, spawnFx, updateFx, AVATAR_OPTS, addSantaGear, setSanta, addWinterScarf } from './models.js';
 import { STAGES, STYLES, STYLE_BY_ID, FURN, FURN_BY_ID, HomeRoom, HOME_LINES } from './home.js';
 import { buildWorld, buildInterior, ISLAND_R, HOMES, LAND, HOME_PLOT, FARM, landDepth, clampLand, shoreNormal } from './world.js';
 import { CHARS, ORDER, openLine, reply, level, chipsFor, story, giftLine, lvupLine, CHIPS, timePart, TIERS, MAX_PTS, toNext, fillFor, giftReaction } from './dialogue.js';
@@ -105,6 +105,7 @@ resize();
 // ---------- キャラクター ----------
 let player = null;
 const npcs = {};
+const WINTER_SCARF = { poko: '#8fd8c0', mei: '#e0a82e', sei: '#c96a8a' };   // どうがの マフラー (ポコ=ミント, メイ=からし, ママ=メイの てづくり)
 function spawnNpcs() {
   for (const id of ORDER) {
     const P = makeAnimal(id);
@@ -118,6 +119,7 @@ function spawnNpcs() {
     lab.position.set(0, (P.headY + P.hr) * P.scale + 0.8, 0);
     P.root.add(lab);
     addSantaGear(P);
+    if (WINTER_SCARF[id]) addWinterScarf(P, WINTER_SCARF[id]);
     P.root.traverse(o => { o.userData.npc = id; });
     world.group.add(P.root);
     npcs[id] = P;
@@ -448,8 +450,9 @@ function autoEvent() {
   if (m === 1 && day <= 7) return 'newyear';
   if (m === 7 && day <= 10) return 'tanabata';
   if (m === 8 && day >= 12 && day <= 16) return 'obon';
-  if ((m === 11 && day >= 20) || (m === 12 && day <= 26)) return 'xmas';
-  if (m === 12 || m === 1 || m === 2) return 'snow';
+  if ((m === 11 && day >= 20) || (m === 12 && day <= 25)) return 'xmas';
+  if (m === 12) return 'nenmatsu';   // クリスマスの あと 〜 おおみそか
+  if (m === 1 || m === 2) return 'snow';
   if ((m === 9 && day >= 20) || m === 10 || m === 11) return 'autumn';
   return 'none';
 }
@@ -466,15 +469,17 @@ function specialDay() {
   const e = (S && S.settings.special) || 'auto';
   return e === 'auto' ? autoSpecial() : e === 'none' ? 'none' : e;
 }
-const SPECIAL_NAMES = { nikukyu: '🐾 いい にくきゅうの ひ', toji: '🍊 とうじ', eve: '🎄 クリスマス イブ', yearend: '🔔 おおみそか' };
+const SPECIAL_NAMES = { nikukyu: '🐾 いい にくきゅうの ひ', toji: '🍊 とうじ', eve: '🎄 クリスマス イブ', yearend: '🔔 としの せ' };
 function currentEvent() {
   const e = S.settings.event || 'auto';
   return e === 'auto' ? autoEvent() : e;
 }
-const EVENT_NAMES = { none: '', tanabata: '七夕', obon: 'お盆', snow: '初雪', newyear: 'お正月', autumn: 'もみじの きせつ', xmas: 'クリスマス' };
+const EVENT_NAMES = { none: '', tanabata: '七夕', obon: 'お盆', snow: '初雪', newyear: 'お正月', nenmatsu: 'ねんまつ', autumn: 'もみじの きせつ', xmas: 'クリスマス' };
 function applyEvent() {
   world.setSeason(currentEvent());
   for (const id of ORDER) if (npcs[id]) setSanta(npcs[id], currentEvent() === 'xmas');   // サンタの かっこう
+  const winter = ['nenmatsu', 'newyear', 'snow'].includes(currentEvent());
+  for (const id of Object.keys(WINTER_SCARF)) if (npcs[id]) npcs[id].winterScarf.visible = winter;   // ふゆの マフラー
   if (S && S.created) syncTree();
 }
 
@@ -1123,10 +1128,11 @@ function renderChips(id) {
   if (hasQuestTalk(id)) chipList.unshift(['q', 'おねがい ある？']);
   if (id === 'sei' || id === 'mei') chipList.unshift(['cooktalk', COOK_CHIP]);
   if (specialDay() === 'nikukyu' && id !== 'chao') chipList.unshift(['niku', '🐾 にくきゅう さわらせて']);
-  chipList.push(['video', VIDEO_CHIP]);
+  chipList.unshift(['video', VIDEO_CHIP]);   // いつも いちばん まえ (すぐ みえる ように)
   for (const [key, label] of chipList) {
     const b = document.createElement('button');
     b.textContent = label;
+    if (key === 'video') b.className = 'chip-video';
     b.onclick = () => send(label);
     box.appendChild(b);
   }
@@ -1814,7 +1820,7 @@ function send(text) {
   const ctx = ctxFor(id);
   let r = reply(id, text, ctx);
   { const fan = fanOf(S.avatar.name), ft = fan && fanTopic(fan, id, text, S.avatar.name); if (ft) r = { text: ft.text, key: 'fan', vid: ft.vid }; }
-  if (!r.vid && VIDEO_RX.test(text) && r.key !== 'quest') r = { text: fillN(VIDEO_TALK[id] || VIDEO_TALK.poko, id), key: 'video', vid: pickVideo().id };   // コメントを くれる ひとだけの おはなし
+  if (!r.vid && VIDEO_RX.test(text) && r.key !== 'quest') { const v = pickVideo(); r = { text: fillN((v.say && v.say[id]) || VIDEO_TALK[id] || VIDEO_TALK.poko, id), key: 'video', vid: v.id }; }   // コメントを くれる ひとだけの おはなし
   if (/(おねがい|ミッション|たのみ|お願い|依頼|てつだ|手伝)/.test(text)) r = { text: '__quest__', key: 'quest' };
   let nikuBonus = false;
   if (specialDay() === 'nikukyu' && /(にくきゅう|肉球)/.test(text) && r.key !== 'quest') { const t = todayStr(); S.nikuDay = S.nikuDay && S.nikuDay.date === t ? S.nikuDay : { date: t }; if (!S.nikuDay[id]) { S.nikuDay[id] = 1; nikuBonus = true; } }
@@ -2510,7 +2516,7 @@ requestAnimationFrame(frame);
 // ---------- りょうり ----------
 // どこで つくるか: 'home' = じぶんの おうち(おいた どうぐ) / 'sei' = セイママの だいどころ(いっしょに。はじめて つくる りょうりは ざいりょうを だしてくれる)
 let cookCtx = null;
-const SEASON_FIRE = ['autumn', 'snow', 'newyear', 'xmas'];
+const SEASON_FIRE = ['autumn', 'snow', 'newyear', 'xmas', 'nenmatsu'];
 const fireOn = () => !!(world.campfire && world.campfire.on);
 const nearFire = () => place === 'out' && fireOn() && Math.hypot(player.root.position.x - world.campfire.x, player.root.position.z - world.campfire.z) < 4.6;
 // ---- ツリーの かざりつけ ----
@@ -2581,7 +2587,7 @@ function addOrn(o) {
 
 // ---------- 12月: アドベントカレンダー / イブの プレゼントばこ ----------
 const advDay = () => { const d = new Date(), m = d.getMonth() + 1; return m === 12 ? Math.min(25, d.getDate()) : m === 11 ? 0 : 25; };
-const adventOn = () => { const m = new Date().getMonth() + 1; return m === 12 || (m === 11 && new Date().getDate() >= 25); };
+const adventOn = () => { const d = new Date(), m = d.getMonth() + 1; return (m === 12 && d.getDate() <= 25) || (m === 11 && d.getDate() >= 25); };
 const giveIng = (id, n) => { if (INGR[id]) { const c = ensureCook(S); c.pantry[id] = (c.pantry[id] || 0) + n; } else S.inv[id] = (S.inv[id] || 0) + n; };
 const ingLabel = (id, n) => { const d = ingName(id); return `${d.emoji} ${d.name} ×${n}`; };
 // 1〜25: ごほうび (f=おはな, ing, dish, orn=ツリーの かざり, hat, friends)

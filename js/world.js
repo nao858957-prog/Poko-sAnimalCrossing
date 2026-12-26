@@ -554,12 +554,13 @@ export function buildWorld() {
     const l = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), new THREE.MeshLambertMaterial({ color: '#ff6a4d', emissive: '#000' })); l.scale.set(1, 1.25, 1); l.position.set(x, 2.5, z); decor.obon.add(l);
     chochin.push(l);
   }
+  const kadomatsu = [];   // ねんまつ 〜 お正月
   for (const sx of [-1, 1]) {
     const k = new THREE.Group(); k.position.set(sx * 1.7, 0, -12.7);
     for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.9 + i * 0.35, 6), mat('#8fc860')); b.position.set((i - 1) * 0.2, 0.55 + i * 0.12, 0); b.rotation.z = (i - 1) * 0.04; k.add(b); }
     add(k, sph(0.4, '#3f8f4a', 1.2, 0.8, 1), 0, 1.4, 0.05);
     add(k, sph(0.1, '#ff5c7a'), 0.2, 1.4, 0.38);
-    decor.newyear.add(k);
+    g.add(k); k.visible = false; kadomatsu.push(k);
   }
   const kagami = new THREE.Group(); kagami.position.set(-6, 0, -9);
   add(kagami, sph(0.5, '#fffaf0', 1, 0.55, 1), 0, 0.25, 0); add(kagami, sph(0.35, '#fffaf0', 1, 0.55, 1), 0, 0.62, 0); add(kagami, sph(0.12, '#ff9d5c'), 0, 0.85, 0);
@@ -580,10 +581,14 @@ export function buildWorld() {
   let curEvent = 'none', curNight = 0;
   function setSeason(ev) {
     curEvent = ev;
+    const yearEnd = ev === 'nenmatsu' || ev === 'newyear';
+    for (const k of kadomatsu) k.visible = yearEnd;
+    kotatsuG.visible = yearEnd || ev === 'snow';
+    lampG.visible = yearEnd;
     decor.tanabata.visible = ev === 'tanabata';
     decor.obon.visible = ev === 'obon';
     decor.newyear.visible = ev === 'newyear';
-    const snowy = ev === 'snow' || ev === 'newyear' || ev === 'xmas';
+    const snowy = ev === 'snow' || ev === 'newyear' || ev === 'xmas' || ev === 'nenmatsu';
     snowPts.visible = snowy; snowRoof.visible = snowy;
     for (const c of snowCaps) c.visible = snowy;
     grassMat.color.set(snowy ? '#eef5fb' : '#8fd36e');
@@ -591,7 +596,7 @@ export function buildWorld() {
     sandMat.color.set(snowy ? '#f3efe6' : '#f4e2b0');
     const aut = ev === 'autumn';
     leafPts.visible = aut;
-    fireG.visible = aut || ev === 'snow' || ev === 'newyear' || ev === 'xmas';
+    fireG.visible = aut || ev === 'snow' || ev === 'newyear' || ev === 'xmas' || ev === 'nenmatsu';
     xmasG.visible = ev === 'xmas';
     for (const f of foliage) f.m.material = aut ? (autMats[f.au] || (autMats[f.au] = new THREE.MeshLambertMaterial({ color: f.au }))) : f.baseMat;
     if (aut) { grassMat.color.set('#b4cf68'); patchMats[0].color.set('#a6c45a'); patchMats[1].color.set('#c2d776'); sandMat.color.set('#f0dcaa'); }
@@ -735,8 +740,14 @@ export function buildWorld() {
     for (const [lx, lz, lc] of [[-1.5, -1.2, '#e8453a'], [1.3, -1.5, '#f08a2e'], [-0.4, 1.6, '#d9a02a'], [1.6, 1.0, '#e8453a']]) for (let k = 0; k < 3; k++) add(fireG, sph(0.16, lc, 1.2, 0.1, 1), lx + (k - 1) * 0.22, 0.04, lz + (k % 2) * 0.15).rotation.y = k * 1.3;
   }
   obstacles.push({ x: CF[0], z: CF[1], r: 1.0 }, { x: CF[0] - 2.0, z: CF[1] + 0.3, r: 0.4 }, { x: CF[0] + 2.0, z: CF[1] + 0.3, r: 0.4 });
-  // ---- クリスマス (ツリー・イルミネーション・ゆきだるま・プレゼント) ----
   const XT = [[5.5, 5.5], [6, 1.5], [5, 8], [-6, 1], [-5, 8]].find(([x, z]) => free(x, z, 2.0) && !onPath(x, z, 1.4)) || [5.5, 5.5];
+  const kotatsuG = new THREE.Group(); kotatsuG.visible = false;
+  const lampG = new THREE.Group(); lampG.visible = false; g.add(lampG);
+  for (const [x, z] of [[-2.4, -9], [2.4, -9], [-2.4, -4.5], [2.4, -4.5], [-2.4, 1], [2.4, 1], [-2.4, 6], [2.4, 6]]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 6), mat('#6b5a4a')); p.position.set(x, 1.0, z); lampG.add(p);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffd98a' })); l.scale.set(1, 1.2, 1); l.position.set(x, 2.15, z); lampG.add(l);
+  }
+  // ---- クリスマス (ツリー・イルミネーション・ゆきだるま・プレゼント) ----
   const xmasG = new THREE.Group(); xmasG.visible = false; g.add(xmasG);
   const xTree = new THREE.Group(); xTree.position.set(XT[0], 0, XT[1]); xTree.scale.setScalar(1.3); xmasG.add(xTree);
   const xGlow = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0, depthWrite: false })); xGlow.rotation.x = -Math.PI / 2; xGlow.position.set(XT[0], 0.05, XT[1]); xmasG.add(xGlow);
@@ -805,7 +816,23 @@ export function buildWorld() {
     while (k < 6 && t++ < 500) { const x = (gr() - 0.5) * 48, z = 8 + (gr() - 0.5) * 36; if (landDepth(x, z) > 3 && free(x, z) && !onPath(x, z, 0.8)) { itemSpot('xgift', x, z); k++; } }
   }
   scatter('pinecone', 14, 0, 0, 30, 24, 300); scatter('pinecone', 6, -64, 2, 14, 14, 160); scatter('pinecone', 4, XT[0], XT[1], 7, 6, 80);
-  return { group: g, xmasTree: { x: XT[0], z: XT[1], setOrn, get on() { return xmasG.visible; } }, campfire: { x: CF[0], z: CF[1], get on() { return fireG.visible; } }, obstacles, flowers, update, applyTime, setSeason, setGifts, items, landmarks: LM, setHome, homeDoorPos, farm: { plots: farmPlots, setPlot: setFarmPlot, label: farmLabel }, get homeStage() { return homeStage; }, homeLabelBuild, homeLabelMine, door: { x: 0, z: -12.9 }, shopDoor: { x: -10.4, z: 12.4 }, shopLabel };
+  // ---- ねんまつ・ふゆ (こたつと みかん・おなべ、みちの ちょうちん) ----
+  // こたつは ぜんぶの 木が はえた あとで、あいている ところに おく
+  const KT = [[-4.5, 14], [5.5, 9.5], [6, 13], [5, 16], [-5.5, 9], [-6, 12], [-5, 15], [7, 6], [-7, 6]].find(([x, z]) => free(x, z, 2.4) && !onPath(x, z, 1.8)) || [-4.5, 14];
+  kotatsuG.position.set(KT[0], 0, KT[1]); g.add(kotatsuG);
+  obstacles.push({ x: KT[0], z: KT[1], r: 1.4 });
+  {
+    const bx = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); kotatsuG.add(m); return m; };
+    bx(3.0, 0.18, 3.0, '#e8766a', 0, 0.1, 0); bx(2.2, 0.62, 2.2, '#d9574e', 0, 0.45, 0);   // ふとん
+    bx(1.9, 0.14, 1.9, '#b9824a', 0, 0.83, 0);   // てんばん
+    for (const [x, z] of [[-1.9, 0], [1.9, 0], [0, -1.9], [0, 1.9]]) bx(0.8, 0.16, 0.8, '#5c7fb8', x, 0.09, z);   // ざぶとん
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 0.3, 16), mat('#6b4a3a')); pot.position.set(-0.3, 1.05, -0.1); kotatsuG.add(pot);   // おでんの おなべ
+    add(kotatsuG, sph(0.14, '#fff4e0'), -0.42, 1.22, -0.2); add(kotatsuG, sph(0.13, '#f0d9a0', 1.3, 0.8, 1.3), -0.12, 1.22, 0.02); bx(0.22, 0.14, 0.22, '#f6f1e6', -0.3, 1.22, 0.14);
+    for (const [x, y, z] of [[0.5, 0.99, 0.4], [0.72, 0.99, 0.18], [0.45, 0.99, 0.12], [0.57, 1.17, 0.26]]) add(kotatsuG, sph(0.13, '#ff9d2e', 1, 0.85, 1), x, y, z);   // みかん
+    const sm = new THREE.Group(); sm.position.set(2.3, 0, -1.9); kotatsuG.add(sm);   // ゆきだるま
+    add(sm, sph(0.5, '#ffffff'), 0, 0.45, 0); add(sm, sph(0.34, '#ffffff'), 0, 1.13, 0); add(sm, sph(0.06, '#333333'), -0.11, 1.2, 0.31); add(sm, sph(0.06, '#333333'), 0.11, 1.2, 0.31); add(sm, sph(0.07, '#ff9d2e', 1, 1, 1.8), 0, 1.1, 0.34);
+  }
+  return { group: g, kotatsu: { x: kotatsuG.position.x, z: kotatsuG.position.z }, xmasTree: { x: XT[0], z: XT[1], setOrn, get on() { return xmasG.visible; } }, campfire: { x: CF[0], z: CF[1], get on() { return fireG.visible; } }, obstacles, flowers, update, applyTime, setSeason, setGifts, items, landmarks: LM, setHome, homeDoorPos, farm: { plots: farmPlots, setPlot: setFarmPlot, label: farmLabel }, get homeStage() { return homeStage; }, homeLabelBuild, homeLabelMine, door: { x: 0, z: -12.9 }, shopDoor: { x: -10.4, z: 12.4 }, shopLabel };
 }
 
 // シアター用の舞台

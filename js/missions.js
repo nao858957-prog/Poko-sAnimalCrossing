@@ -249,7 +249,7 @@ export const QUESTS = [
     ask: '{n}さん、あきの みかく「くり」が ほしいぽん。やきぐりに すると おいしいぽん！ しまの あちこちに おちてるぽん、3こ おねがいぽん。',
     hint: 'くりは しまの あちこちに おちているよ（あきの あいだだけ）', thanks: 'ありがとうぽん！ これで あきの おみせの めだまが できるぽん。たきびで やいて みるぽん！',
     diary: 'ポンに くりを 3こ とどけた。やきぐりが たのしみ。', reward: { flowers: 10, friend: 5 } },
-  { id: 'pon10', giver: 'pon', lv: 2, after: 'pon9', season: ['autumn', 'snow'], title: 'あきふゆコーデを みせてぽん', type: 'wear',
+  { id: 'pon10', giver: 'pon', lv: 2, after: 'pon9', season: ['autumn', 'snow', 'nenmatsu'], title: 'あきふゆコーデを みせてぽん', type: 'wear',
     ask: '{n}さん、おみせに あき・ふゆの きせかえが ならんだぽん。ぼうしを ひとつ かぶって、みせに きてほしいぽん！ おきゃくさんの ひょうばんに なるぽん。',
     hint: 'おみせで ぼうしを かって かぶってから、ポンに はなしかけよう', thanks: 'わぁ にあうぽん！ あったかそうだぽん。ありがとうぽん、おきゃくさんも よろこぶぽん！',
     diary: 'ポンに あきふゆコーデを みせた。', reward: { flowers: 12, friend: 5 } },
