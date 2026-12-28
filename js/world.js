@@ -667,6 +667,7 @@ export function buildWorld() {
 
   function update(dt, t) {
     foamMat.opacity = 0.45 + Math.sin(t * 1.4) * 0.15;
+    updateBell(dt);
     chimes.forEach((c, i) => { c.rotation.z = Math.sin(t * 2 + i * 1.3) * 0.12; });
     for (const it of items) {
       if (it.off) { it.mesh.visible = false; continue; }
@@ -742,6 +743,31 @@ export function buildWorld() {
   obstacles.push({ x: CF[0], z: CF[1], r: 1.0 }, { x: CF[0] - 2.0, z: CF[1] + 0.3, r: 0.4 }, { x: CF[0] + 2.0, z: CF[1] + 0.3, r: 0.4 });
   const XT = [[5.5, 5.5], [6, 1.5], [5, 8], [-6, 1], [-5, 8]].find(([x, z]) => free(x, z, 2.0) && !onPath(x, z, 1.4)) || [5.5, 5.5];
   const kotatsuG = new THREE.Group(); kotatsuG.visible = false;
+  // ---- じょやの かね (じんじゃの よこ。おおみそか 〜 お正月) ----
+  const BL = [[-35.5, 8], [-26.5, 8], [-35.5, 11], [-26.5, 11], [-36, 5]].find(([x, z]) => free(x, z, 1.8)) || [-35.5, 8];
+  const bellG = new THREE.Group(); bellG.position.set(BL[0], 0, BL[1]); bellG.visible = false; g.add(bellG);
+  let bellT = 9, bellSwing, bellLog;
+  {
+    const bx = (w, h, d, c, x, y, z, par = bellG) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); par.add(m); return m; };
+    bx(3.0, 0.25, 3.0, '#b9b5ad', 0, 0.12, 0);
+    for (const sx of [-1.15, 1.15]) for (const sz of [-1.15, 1.15]) bx(0.22, 3.0, 0.22, '#a8462f', sx, 1.6, sz);
+    bx(2.6, 0.2, 2.6, '#7a3526', 0, 3.1, 0);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.2, 4), mat('#4a4a55')); roof.rotation.y = Math.PI / 4; roof.position.y = 3.8; bellG.add(roof);
+    bellSwing = new THREE.Group(); bellSwing.position.set(0, 3.0, 0); bellG.add(bellSwing);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 1.25, 18), mat('#5d7a68')); body.position.y = -1.0; bellSwing.add(body);
+    add(bellSwing, sph(0.55, '#5d7a68', 1, 0.6, 1), 0, -0.38, 0);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.07, 8, 20), mat('#44594c')); band.rotation.x = Math.PI / 2; band.position.y = -1.55; bellSwing.add(band);
+    bellLog = bx(0.3, 0.3, 1.3, '#b9824a', 0, 1.95, 1.45);
+    obstacles.push({ x: BL[0], z: BL[1], r: 1.6 });
+  }
+  const bell = { x: BL[0], z: BL[1], ring() { bellT = 0; } };
+  const setBell = v => { bellG.visible = v; };
+  function updateBell(dt) {
+    bellT += dt;
+    const e = Math.max(0, 1 - bellT / 2.5);
+    bellSwing.rotation.x = Math.sin(bellT * 7) * 0.14 * e;
+    bellLog.position.z = 1.45 - (bellT < 0.3 ? Math.sin(bellT / 0.3 * Math.PI) * 0.7 : 0);
+  }
   const lampG = new THREE.Group(); lampG.visible = false; g.add(lampG);
   for (const [x, z] of [[-2.4, -9], [2.4, -9], [-2.4, -4.5], [2.4, -4.5], [-2.4, 1], [2.4, 1], [-2.4, 6], [2.4, 6]]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.0, 6), mat('#6b5a4a')); p.position.set(x, 1.0, z); lampG.add(p);
@@ -832,7 +858,7 @@ export function buildWorld() {
     const sm = new THREE.Group(); sm.position.set(2.3, 0, -1.9); kotatsuG.add(sm);   // ゆきだるま
     add(sm, sph(0.5, '#ffffff'), 0, 0.45, 0); add(sm, sph(0.34, '#ffffff'), 0, 1.13, 0); add(sm, sph(0.06, '#333333'), -0.11, 1.2, 0.31); add(sm, sph(0.06, '#333333'), 0.11, 1.2, 0.31); add(sm, sph(0.07, '#ff9d2e', 1, 1, 1.8), 0, 1.1, 0.34);
   }
-  return { group: g, kotatsu: { x: kotatsuG.position.x, z: kotatsuG.position.z }, xmasTree: { x: XT[0], z: XT[1], setOrn, get on() { return xmasG.visible; } }, campfire: { x: CF[0], z: CF[1], get on() { return fireG.visible; } }, obstacles, flowers, update, applyTime, setSeason, setGifts, items, landmarks: LM, setHome, homeDoorPos, farm: { plots: farmPlots, setPlot: setFarmPlot, label: farmLabel }, get homeStage() { return homeStage; }, homeLabelBuild, homeLabelMine, door: { x: 0, z: -12.9 }, shopDoor: { x: -10.4, z: 12.4 }, shopLabel };
+  return { group: g, bell, setBell, kotatsu: { x: kotatsuG.position.x, z: kotatsuG.position.z }, xmasTree: { x: XT[0], z: XT[1], setOrn, get on() { return xmasG.visible; } }, campfire: { x: CF[0], z: CF[1], get on() { return fireG.visible; } }, obstacles, flowers, update, applyTime, setSeason, setGifts, items, landmarks: LM, setHome, homeDoorPos, farm: { plots: farmPlots, setPlot: setFarmPlot, label: farmLabel }, get homeStage() { return homeStage; }, homeLabelBuild, homeLabelMine, door: { x: 0, z: -12.9 }, shopDoor: { x: -10.4, z: 12.4 }, shopLabel };
 }
 
 // シアター用の舞台

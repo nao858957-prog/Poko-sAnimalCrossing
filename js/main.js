@@ -1,10 +1,11 @@
+import { BELL_GOAL, drawOmikuji, omikuji, fireworks } from './newyear.js';
 import * as THREE from 'three';
 import { makeAnimal, makeAvatar, animate, faceDir, makeLabel, spawnFx, updateFx, AVATAR_OPTS, addSantaGear, setSanta, addWinterScarf } from './models.js';
 import { STAGES, STYLES, STYLE_BY_ID, FURN, FURN_BY_ID, HomeRoom, HOME_LINES } from './home.js';
 import { buildWorld, buildInterior, ISLAND_R, HOMES, LAND, HOME_PLOT, FARM, landDepth, clampLand, shoreNormal } from './world.js';
 import { CHARS, ORDER, openLine, reply, level, chipsFor, story, giftLine, lvupLine, CHIPS, timePart, TIERS, MAX_PTS, toNext, fillFor, giftReaction } from './dialogue.js';
 import { Theater, SCENES } from './theater.js';
-import { cookSfx, initAudio, setBgm, setBgmMode, setVoice, sfx, speak, stopSpeak, duck, setSound, isAudioRunning } from './audio.js';
+import { bellSfx, cookSfx, initAudio, setBgm, setBgmMode, setVoice, sfx, speak, stopSpeak, duck, setSound, isAudioRunning } from './audio.js';
 import { FOODS, CLOTHES } from './shop.js';
 import { QUESTS, DAILY, ITEMS, PLACES } from './missions.js';
 import { fanOf, fanLine, fanGreeting, fanTopic } from './fans.js';
@@ -346,7 +347,7 @@ function syncNpcs(instant = false) {
   const h = gameHour(), loc = place === 'out' ? 'out' : inKind;
   for (const id of HOUSE_NPC) {
     const P = npcs[id];
-    if (chatNpc === id) continue;
+    if (chatNpc === id || nyParty) continue;
     if (sleeping && (id === 'poko' || id === 'mei') && P.root.visible) continue; // ねている あいだは ともだちが そばに きて いるので そのまま
     const w = whereIs(id, h), key = loc + ':' + w;
     if (P.skey === key && !instant) continue;
@@ -462,14 +463,17 @@ function autoSpecial() {
   if (m === 11 && day === 29) return 'nikukyu';
   if (m === 12 && day === 22) return 'toji';
   if (m === 12 && (day === 24 || day === 25)) return 'eve';
+  if (m === 12 && day === 31) return 'omisoka';
   if (m === 12 && day >= 28) return 'yearend';
+  if (m === 1 && day <= 3) return 'ganjitsu';
+  if (m === 1 && day === 7) return 'nanakusa';
   return 'none';
 }
 function specialDay() {
   const e = (S && S.settings.special) || 'auto';
   return e === 'auto' ? autoSpecial() : e === 'none' ? 'none' : e;
 }
-const SPECIAL_NAMES = { nikukyu: '🐾 いい にくきゅうの ひ', toji: '🍊 とうじ', eve: '🎄 クリスマス イブ', yearend: '🔔 としの せ' };
+const SPECIAL_NAMES = { nikukyu: '🐾 いい にくきゅうの ひ', toji: '🍊 とうじ', eve: '🎄 クリスマス イブ', yearend: '🔔 としの せ', omisoka: '🔔 おおみそか', ganjitsu: '🎍 あけまして おめでとう', nanakusa: '🌿 ななくさの ひ' };
 function currentEvent() {
   const e = S.settings.event || 'auto';
   return e === 'auto' ? autoEvent() : e;
@@ -1356,9 +1360,18 @@ function showDailyNotice() {
   let ngift = '';
   const SG = { nikukyu: { f: 20, text: '🐾 <b>きょうは「いい にくきゅうの ひ」！</b> ポコたちに「にくきゅう さわらせて」と はなしかけてみよう。', diary: '11月29日、いい にくきゅうの ひ。みんなの にくきゅうを さわらせてもらった。' },
     toji: { f: 15, ing: ['pumpkin', 2], text: '🍊 <b>きょうは とうじ！</b> ポコたちから かぼちゃの おくりもの。かぼちゃを たべて ゆずゆに はいろう。', diary: '冬至。ポコたちから かぼちゃを もらった。' },
-    yearend: { f: 20, ing: ['flour', 2], text: '🔔 <b>もうすぐ おおみそか。</b> ポコたちから としこしそばの ざいりょうを もらったよ。', diary: '年の瀬。ポコたちから おそばの こなを もらった。' } };
+    yearend: { f: 20, ing: ['flour', 2], text: '🔔 <b>もうすぐ おおみそか。</b> ポコたちから としこしそばの ざいりょうを もらったよ。', diary: '年の瀬。ポコたちから おそばの こなを もらった。' },
+    omisoka: { f: 20, ing: ['salt', 1], text: '🔔 <b>きょうは おおみそか！</b> <b>じんじゃ</b>の よこで じょやの かねを つけるよ（みぎうえの ボタンで すぐ いけるよ）。よる 12時には カウントダウン！', diary: 'おおみそか。一年の おわりの 日。' },
+    nanakusa: { f: 15, ing: ['salt', 1], text: '🌿 <b>きょうは ななくさの ひ。</b> ごちそうの あとは、おなかを やすめてね。', diary: '一月七日、ななくさの ひ。' } };
   const sp = specialDay(), sg = SG[sp];
   if (sg && S.spGift !== sp + t) { S.spGift = sp + t; grantAdvent({ f: sg.f, ing: sg.ing }); ngift = `<p>${sg.text}<br>${advText({ f: sg.f, ing: sg.ing })}</p>`; addDiary(sg.diary); }
+  // お年玉 と 年賀状 (1/1〜1/3、ことし 1かい)
+  if (specialDay() === 'ganjitsu' && S.otoshi !== t.slice(0, 4)) {
+    S.otoshi = t.slice(0, 4); grantAdvent({ f: 50 });
+    const nm = (S.avatar.name || 'あなた').replace(/[<>&]/g, '');
+    ngift += `<p>🧧 <b>あけまして おめでとう！</b> セイママから お年玉 <b>🌼50</b></p><div class="nenga"><b>🎍 年賀状が とどいたよ</b><p>ポコ「${nm}ちゃん、ことしも いっぱい あそぶの！」</p><p>メイ「${nm}、今年もポコのこと…わたしのことも、よろしくね。」</p><p>セイママ「${nm}さんに、あたたかい一年が訪れますように。」</p></div><p>⛩ <b>じんじゃ</b>で はつもうで できるよ（みぎうえの ボタン）。</p>`;
+    addDiary('お正月。年賀状と お年玉を もらった。');
+  }
   $('toast').classList.add('hidden');
   $('dailyBody').innerHTML = `<p class="dt">📅 ${fmtDate(t)}${ev ? '　<b>' + ev + '</b>' : ''}</p><p>あそび はじめて <b>${S.days}日め</b>。</p>` +
     xgift + ngift +
@@ -2650,9 +2663,119 @@ function openGiftBox(it) {
   save();
 }
 let uiT = 0, giftKey = '';
+// ---------- としこし・お正月 ----------
+const SHRINE = () => world.landmarks.shrine;
+const nyPhase = () => specialDay() === 'omisoka' ? 'omisoka' : (specialDay() === 'ganjitsu' || currentEvent() === 'newyear') ? 'shogatsu' : null;
+const shrineDist = () => Math.hypot(player.root.position.x - SHRINE().x, player.root.position.z - SHRINE().z);
+// おおみそかは かねの まえ、お正月は じんじゃの まえ が めあて
+const nySpot = ph => ph === 'omisoka' ? { x: world.bell.x, z: world.bell.z + 3.2, r: 5 } : { x: SHRINE().x, z: SHRINE().z + 2.2, r: 8 };
+const atNySpot = ph => Math.hypot(player.root.position.x - nySpot(ph).x, player.root.position.z - nySpot(ph).z) <= nySpot(ph).r;
+const NY_SPOTS = { shogatsu: { sei: [-2.4, -1.6], poko: [1.7, -0.6], mei: [2.9, -2.0] }, omisoka: { sei: [2.4, -0.2], poko: [-1.7, 1.9], mei: [1.7, 1.9] } };
+let nyParty = false, nyDay = '', nyBells = 0, nyBellAt = 0, nyEve = false, nyCount = 0, nySpecialKey = '';
+function updateNyParty(ph) {   // じんじゃに ちかづくと ポコたちが まっている
+  const d = ph && place === 'out' && !sleeping ? shrineDist() : 999;
+  if (!nyParty && d < 16) {
+    nyParty = true;
+    for (const id of HOUSE_NPC) {
+      if (chatNpc === id) continue;
+      const base = ph === 'omisoka' ? world.bell : SHRINE(), o = NY_SPOTS[ph][id];
+      const P = npcs[id], x = base.x + o[0], z = base.z + o[1];
+      P.root.position.set(x, 0, z); P.root.visible = true; P.home.set(x, z); P.target = null; P.pose = 'stand'; P.schedPose = null; P.still = true; P.leaving = false; P.root.rotation.y = 0;
+    }
+  } else if (nyParty && d > 30) {
+    nyParty = false;
+    for (const id of HOUSE_NPC) if (chatNpc !== id) { hideNpc(npcs[id]); npcs[id].skey = null; }
+  }
+}
+function goShrine() {
+  const ph = nyPhase(), t = nySpot(ph);
+  player.root.position.set(t.x, 0, t.z); player.root.rotation.y = Math.PI; yaw = 0; idle = 0;
+  updateNyParty(ph); sfx('open'); toast(ph === 'omisoka' ? '🔔 じょやの かねに ついたよ' : '⛩ ふうりんの じんじゃに ついたよ', 1800); track('ny-shrine');
+}
+function ringBell() {
+  if (performance.now() - nyBellAt < 1300) return;
+  nyBellAt = performance.now(); idle = 0;
+  world.bell.ring(); bellSfx(); nyBells++;
+  tmp.set(world.bell.x, 3.6, world.bell.z); spawnFx(world.group, 'star', tmp, 1.2);
+  if (nyBells < BELL_GOAL) { toast(`🔔 ごーーん…　<b>${nyBells}かいめ</b>（あと ${BELL_GOAL - nyBells}かい）`, 2000); return; }
+  const y = todayStr().slice(0, 4);
+  let prize = '';
+  if (nyBells === BELL_GOAL && S.joya !== y) { S.joya = y; grantAdvent({ f: 30 }); addDiary('じょやの かねを ついた。いい 年に なりますように。'); save(); prize = '<br>ごほうび 🌼30'; }
+  fireworks(4000); sfx('catch');
+  toast(`🔔 ${nyBells}かい つけたよ！ ポコ「ことしも ありがとうなの〜！」${prize}`, 4000);
+}
+function openOmairi() {
+  mode = 'menu'; sfx('heart'); idle = 0;
+  renderOmairi();
+  $('omairi').classList.remove('hidden');
+  track('ny-omairi');
+}
+function renderOmairi() {
+  const done = S.kuji && S.kuji.date === todayStr();
+  const k = done ? omikuji(S.kuji) : null;
+  $('omairiBody').innerHTML = done
+    ? `<p>きょうの おみくじ</p><p class="kuji-rank">${k.rank}</p><p>${k.text}</p><p>🍀 ラッキーアイテム：<b>${k.lucky}</b></p><p class="tip">${k.who}</p><p class="fine2">おみくじは 1にち 1かい。また あした ひいてね。</p>`
+    : '<p>パン、パン！ 🙏</p><p>ことしも みんなが げんきで いられますように…</p>';
+  $('omairiDraw').classList.toggle('hidden', !!done);
+}
+$('omairiDraw').onclick = () => {
+  if (S.kuji && S.kuji.date === todayStr()) return;
+  S.kuji = { date: todayStr(), ...drawOmikuji() };
+  const k = omikuji(S.kuji);
+  grantAdvent({ f: k.f }); addDiary(`はつもうで。おみくじは「${k.rank}」だった。`); save();
+  renderOmairi(); $('omairiBody').insertAdjacentHTML('beforeend', `<p>おはな 🌼${k.f} を もらったよ</p>`);
+  sfx('catch'); if (k.rank === '大吉') fireworks(4000);
+};
+$('omairiClose').onclick = () => { $('omairi').classList.add('hidden'); mode = 'play'; idle = 0; };
+$('btnNy').onclick = () => {
+  if (mode !== 'play') return;
+  initAudio();
+  if (!atNySpot(nyPhase())) goShrine(); else if (nyPhase() === 'omisoka') ringBell(); else openOmairi();
+};
+function updateNyButton(ph) {
+  const b = $('btnNy'), near = !!ph && place === 'out' && atNySpot(ph);
+  const done = ph === 'omisoka' ? S.joya === todayStr().slice(0, 4) : !!(S.kuji && S.kuji.date === todayStr());
+  const show = ph && mode === 'play' && !sleeping && place === 'out' && (near || !done);
+  b.classList.toggle('hidden', !show);
+  if (show) b.textContent = !near ? (ph === 'omisoka' ? '🔔 かねつきへ いく' : '⛩ じんじゃへ いく') : ph === 'omisoka' ? '🔔 かねを つく' : '🙏 おまいりする';
+}
+// としこしの カウントダウン (ほんとうの 時計で)
+function updateCountdown() {
+  const d = new Date(), eve = d.getMonth() === 11 && d.getDate() === 31, el = $('countdown');
+  if (eve && d.getHours() === 23 && d.getMinutes() === 59) {
+    idle = 0; if (sleeping) wakeUp();
+    const left = 60 - d.getSeconds();
+    el.classList.remove('hidden');
+    el.innerHTML = left > 10 ? '<small>もうすぐ としこし！</small>' : `<small>としこしまで</small><b>${left}</b>`;
+    if (left <= 10 && left !== nyCount) { nyCount = left; sfx('tap'); }
+    nyEve = true;
+    return;
+  }
+  if (!nyEve) return;
+  nyEve = false;
+  if (d.getMonth() !== 0 || d.getDate() !== 1) { el.classList.add('hidden'); return; }
+  idle = 0; applyEvent();
+  el.classList.remove('hidden'); el.innerHTML = `<small>🎍 ${d.getFullYear()}年</small><b class="ake">あけまして<br>おめでとう！</b>`;
+  fireworks(12000); sfx('heart'); setTimeout(() => sfx('catch'), 700);
+  for (const id of ORDER) { const P = npcs[id]; if (P.root.visible) { P.hop = 2.5; tmp.copy(P.root.position); tmp.y += 2; spawnFx(world.group, 'heart', tmp, 0.9); } }
+  addDiary('みんなで 年を こした。あけまして おめでとう！');
+  setTimeout(() => el.classList.add('hidden'), 8000);
+}
+// ひづけが かわったら、かざりと おしらせを こうしん
+function updateDayChange() {
+  const t = todayStr();
+  if (!nyDay) { nyDay = t; return; }
+  if (nyDay === t || mode !== 'play' || sleeping || !$('countdown').classList.contains('hidden')) return;
+  nyDay = t; nyBells = 0; applyEvent(); showDailyNotice();
+}
+
 function updateSeasonUi(dt) {
   if (!S || !S.created) return;
-  uiT += dt; if (uiT < 0.5) return; uiT = 0;
+  uiT += dt; if (uiT < 0.25) return; uiT = 0;
+  updateCountdown(); updateDayChange();
+  const ph = nyPhase();
+  if ((ph || '') !== nySpecialKey) { nySpecialKey = ph || ''; world.setBell(!!ph); nyParty = false; }   // ばしょが かわる
+  updateNyParty(ph); updateNyButton(ph);
   const b = document.querySelector('[data-act="advent"]'); if (b) b.classList.toggle('hidden', !adventOn());
   const on = specialDay() === 'eve', t = todayStr(), got = S.giftDay && S.giftDay.date === t ? S.giftDay.got : [];
   const key = on + '|' + t + '|' + got.length;

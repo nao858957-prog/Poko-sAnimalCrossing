@@ -86,6 +86,8 @@ export const RECIPES = [
     tl: 'かぼちゃを おさとうで ことこと。とうじに たべると、かぜを ひかないって いわれているのよ。' },
   { id: 'toshikoshi', emoji: '🍜', name: 'としこしそば', ing: { flour: 2, salt: 1 }, need: 'burner', lv: 3, teach: { who: 'sei', f: 3 }, season: ['xmas', 'snow', 'newyear', 'nenmatsu'], line: 'つるつる ながーい。らいねんも いい としに なりますように', how: 'ゆでる',
     tl: 'おそばは ながく のびるから、ながいきの おまじない。おおみそかに みんなで たべましょうね。' },
+  { id: 'ozoni', emoji: '🍲', name: 'おぞうに', ing: { flour: 1, carrot: 1, salt: 1 }, need: 'burner', lv: 2, teach: { who: 'sei', f: 2 }, season: ['newyear'], line: 'おもちが びよーん！ ことしも いい としに なるね', how: 'ゆでる',
+    tl: 'こなを こねて おもちを まるめるの。おだしは やさしく ね。のどに つまらせないように、ゆっくり たべてね。' },
   { id: 'oden', emoji: '🍢', name: 'おでん', ing: { egg: 2, carrot: 1, salt: 1 }, need: 'burner', lv: 2, teach: { who: 'sei', f: 2 }, season: ['nenmatsu', 'snow', 'newyear'], line: 'はふはふ！ しみしみで ぽかぽかだね', how: 'ゆでる',
     tl: 'おだしで ことこと ゆっくり にるの。たまごは、ころがさないように そうっとね。' },
   // ---- クリスマス ----

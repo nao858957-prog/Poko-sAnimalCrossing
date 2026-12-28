@@ -110,6 +110,15 @@ export function sfx(kind) {
   for (const [f, d, l] of SFX_SEQ[kind] || []) tone(f, t + d, l, 'sine', 0.15);
 }
 
+// じょやの かね 「ごーーん」
+export function bellSfx() {
+  if (window.__sfxLog) window.__sfxLog('bell');
+  if (!ctx || !soundOn) return;
+  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); }
+  const t = ctx.currentTime;
+  tone(98, t, 5.0, 'sine', 0.3); tone(196.5, t, 3.6, 'sine', 0.13); tone(262, t, 2.6, 'sine', 0.07); tone(431, t, 1.2, 'sine', 0.05); tone(150, t, 0.25, 'triangle', 0.12);
+}
+
 // りょうり ちゅうの おと (ノイズ・あわ・やかん・ちーん)。js/cookact.js から よばれる
 let nbuf = null;
 function noiseBurst(t, dur, vol, ftype, f, q = 1) {
