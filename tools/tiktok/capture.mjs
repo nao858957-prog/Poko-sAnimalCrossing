@@ -98,11 +98,11 @@ async function run(sc) {
     if (i === 0) { await hud(false); await me(30, 30, 0, false); }
     const trio = { poko: [-1.5, 15.2, 0.15], mei: [0.3, 14.4, 0], sei: [2.0, 13.0, -0.2] };
     const more = i >= Math.round(lines[1].at * FPS);   // 2つめの セリフで 仲間が ふえる
-    await cast(more ? { ...trio, rin: [-2.4, 12.6, 0.25], pa: [-0.9, 16.8, 0.1], pon: [0.6, 12.0, 0], nami: [1.7, 16.4, -0.2], kuro: [-3.0, 15.6, 0.35] } : trio, true);
-    if (i === 0) await E(() => { for (const c of __poko.npcs.sei.root.children) if (c.isSprite) c.position.y *= 0.84; });
+    await cast(more ? { ...trio, rin: [-2.3, 11.6, 0.2], pa: [-0.9, 11.2, 0.1], pon: [0.6, 10.8, 0], nami: [-3.4, 13.2, 0.3], kuro: [3.3, 10.6, -0.3] } : trio, true);
+    if (i === 0) await E(() => { for (const c of __poko.npcs.sei.root.children) if (c.isSprite) c.position.y *= 0.68; });
     if (more) await E(() => { for (const k of ['rin', 'pa', 'pon', 'nami', 'kuro']) for (const c of __poko.npcs[k].root.children) if (c.isSprite) c.visible = false; });
     if (i === Math.round(lines[1].at * FPS)) await E(() => { for (const k of ['rin', 'pa', 'pon', 'nami', 'kuro']) __poko.npcs[k].hop = 0.9; });
-    await cam(l3([0.3, 6, 28], [0.2, 5.2, 26], ease(u)), [0.2, 1.9, 14]);
+    await cam(l3([0.3, 8, 28], [0.2, 7.2, 26], ease(u)), [0.2, 1.4, 13.2]);
   };
   shots.chat = async i => {
     if (i === 0) { await cast({ poko: [0, 13, 0] }); await me(0.4, 15.4); await E(() => { __poko.debugCam = null; __poko.openChat('poko'); }); }
