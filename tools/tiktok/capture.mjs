@@ -7,13 +7,14 @@ const S = JSON.parse(fs.readFileSync(new URL('./script.json', import.meta.url)))
 const VOICE = process.env.VOICE, OUT = process.env.OUT;
 const DUR = JSON.parse(fs.readFileSync(`${VOICE}/durations.json`));
 export const FPS = 30, LEAD = 0.25, GAP = 0.3, TAIL = 0.4;
+const EXTRA = { chat: 1.4, bell: 1.4, cta: 2.2 };   // 画面の うごきを 見せる ぶん
 export function timeline(sc) {
   let at = LEAD;
   const lines = sc.lines.map(([who, , sub], k) => { const L = { who, sub, at, len: DUR[`${sc.id}_${k}`] }; at += L.len + GAP; return L; });
-  return { lines, dur: at - GAP + TAIL + (sc.id === 'cta' ? 2.2 : 0) };
+  return { lines, dur: at - GAP + TAIL + (EXTRA[sc.id] || 0) };
 }
 
-const NAMES = { poko: ['ポコ', '#4a4a52'], mei: ['メイ', '#e8556d'], sei: ['セイママ', '#8a6fbf'] };
+const CREDIT = Object.values(S.voices).map(v => `VOICEVOX:${v.name}`).join(' ／ ');
 const SUB_TOP = { chat: 1 };   // がめんの したに パネルが でる 場面は、じまくを うえに
 const CSS = `
 *{font-family:"M PLUS Rounded 1c",sans-serif!important}
@@ -22,7 +23,6 @@ const CSS = `
 #tk-head.new{background:#d9452f;border-color:#ffd84d}
 #tk-sub{position:fixed;left:14px;right:40px;z-index:500;pointer-events:none;text-align:center;bottom:205px}
 #tk-sub.top{bottom:auto;top:165px}
-#tk-sub i{display:inline-block;font-style:normal;font-weight:800;font-size:18px;color:#fff;border-radius:99px;padding:.05em .9em;border:3px solid #fff;margin-bottom:-6px;position:relative}
 #tk-sub b{display:block;white-space:pre;font-weight:800;font-size:31px;line-height:1.4;color:#5a4636;background:#fffffff5;border:4px solid #ffb3c1;border-radius:22px;padding:.25em .3em;box-shadow:0 6px 16px #0004}
 #tk-fade{position:fixed;inset:0;z-index:600;background:#fff;pointer-events:none;opacity:0}
 #tk-end{position:fixed;left:30px;right:30px;top:120px;z-index:450;text-align:center;background:#fffdf7f2;border:5px solid #ff8fa3;border-radius:34px;padding:22px 10px;box-shadow:0 10px 30px #0005;color:#5a4636;font-weight:800}
@@ -96,10 +96,13 @@ async function run(sc) {
   };
   shots.friends = async (i, u) => {
     if (i === 0) { await hud(false); await me(30, 30, 0, false); }
-    await cast({ poko: [-1.5, 15.2, 0.15], mei: [0.3, 14.4, 0], sei: [2.0, 13.0, -0.2] }, true);
+    const trio = { poko: [-1.5, 15.2, 0.15], mei: [0.3, 14.4, 0], sei: [2.0, 13.0, -0.2] };
+    const more = i >= Math.round(lines[1].at * FPS);   // 2つめの セリフで 仲間が ふえる
+    await cast(more ? { ...trio, rin: [-2.4, 12.6, 0.25], pa: [-0.9, 16.8, 0.1], pon: [0.6, 12.0, 0], nami: [1.7, 16.4, -0.2], kuro: [-3.0, 15.6, 0.35] } : trio, true);
     if (i === 0) await E(() => { for (const c of __poko.npcs.sei.root.children) if (c.isSprite) c.position.y *= 0.84; });
-    if (i === Math.round(lines[1].at * FPS)) await E(() => { __poko.npcs.mei.hop = 0.9; });
-    await cam(l3([0.3, 5.6, 27], [0.2, 4.8, 25], ease(u)), [0.2, 1.9, 14]);
+    if (more) await E(() => { for (const k of ['rin', 'pa', 'pon', 'nami', 'kuro']) for (const c of __poko.npcs[k].root.children) if (c.isSprite) c.visible = false; });
+    if (i === Math.round(lines[1].at * FPS)) await E(() => { for (const k of ['rin', 'pa', 'pon', 'nami', 'kuro']) __poko.npcs[k].hop = 0.9; });
+    await cam(l3([0.3, 6, 28], [0.2, 5.2, 26], ease(u)), [0.2, 1.9, 14]);
   };
   shots.chat = async i => {
     if (i === 0) { await cast({ poko: [0, 13, 0] }); await me(0.4, 15.4); await E(() => { __poko.debugCam = null; __poko.openChat('poko'); }); }
@@ -178,7 +181,7 @@ async function run(sc) {
   shots.cta = async (i, u) => {
     if (i === 0) {
       await hud(false); await me(30, 30, 0, false);
-      await E(() => { const d = document.createElement('div'); d.id = 'tk-end'; d.innerHTML = '<h1>ポコのちいさなしま</h1><p>無料・アプリのダウンロードなし</p><p class="url">pokos-little-days.com</p><p>🐼 スマホのブラウザで あそべるよ</p><small>VOICEVOX:櫻歌ミコ ／ VOICEVOX:春日部つむぎ ／ VOICEVOX:冥鳴ひまり</small>'; document.body.appendChild(d); });
+      await E(credit => { const d = document.createElement('div'); d.id = 'tk-end'; d.innerHTML = '<h1>ポコのちいさなしま</h1><p>無料・アプリのダウンロードなし</p><p class="url">pokos-little-days.com</p><p>🐼 スマホのブラウザで あそべるよ</p><small></small>'; d.querySelector('small').textContent = credit; document.body.appendChild(d); }, CREDIT);
     }
     await cast({ poko: [-1.3, 15, 0.15], mei: [0.3, 14.2, 0], sei: [2.0, 13.0, -0.2] });
     await cam(l3([0.2, 6.5, 29], [0.2, 5.8, 27], ease(u)), [0.2, 2.9, 14]);
@@ -192,8 +195,8 @@ async function run(sc) {
     await shots[id](i, i / n);
     let li = -1; lines.forEach((l, k) => { if (t >= l.at - 0.08) li = k; });
     if (li !== shown && li >= 0) {
-      shown = li; const l = lines[li], [name, col] = NAMES[l.who];
-      await E(([name, col, sub, top, id]) => { const el = document.getElementById('tk-sub'); el.classList.toggle('top', top); el.innerHTML = `<i style="background:${col}">${name}</i><b></b>`; el.querySelector('b').textContent = sub; el.style.bottom = id === 'cta' ? '150px' : ''; }, [name, col, l.sub, !!SUB_TOP[id], id]);
+      shown = li; const l = lines[li];
+      await E(([sub, top, id]) => { const el = document.getElementById('tk-sub'); el.classList.toggle('top', top); el.innerHTML = '<b></b>'; el.querySelector('b').textContent = sub; el.style.bottom = id === 'cta' ? '150px' : ''; }, [l.sub, !!SUB_TOP[id], id]);
     }
     if (i % 50 === 25) await E(() => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { key: 'Shift' })); });
     const fade = Math.max(0, 1 - i / 5, id === 'cta' ? 0 : (i - (n - 5)) / 5);
