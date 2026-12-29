@@ -844,7 +844,7 @@ export function buildWorld() {
   scatter('pinecone', 14, 0, 0, 30, 24, 300); scatter('pinecone', 6, -64, 2, 14, 14, 160); scatter('pinecone', 4, XT[0], XT[1], 7, 6, 80);
   // ---- ねんまつ・ふゆ (こたつと みかん・おなべ、みちの ちょうちん) ----
   // こたつは ぜんぶの 木が はえた あとで、あいている ところに おく
-  const KT = [[-4.5, 14], [5.5, 9.5], [6, 13], [5, 16], [-5.5, 9], [-6, 12], [-5, 15], [7, 6], [-7, 6]].find(([x, z]) => free(x, z, 2.4) && !onPath(x, z, 1.8)) || [-4.5, 14];
+  const KT = [[4, 15], [4, 19], [12, 3], [-5, -6]].find(([x, z]) => free(x, z, 2.3) && !onPath(x, z, 1.8)) || [4, 15];   // おみせの まえは さける
   kotatsuG.position.set(KT[0], 0, KT[1]); g.add(kotatsuG);
   obstacles.push({ x: KT[0], z: KT[1], r: 1.4 });
   {
