@@ -152,8 +152,8 @@ async function run(sc) {
   shots.winter = async (i, u) => {
     if (i === 0) { await hud(false); K = await E(() => __poko.world.kotatsu); await me(30, 30, 0, false); }
     const { x, z } = K;
-    await cast({ poko: [x - 1.6, z + 1.2, 0.6], mei: [x + 1.7, z + 0.9, -0.7], sei: [x - 0.3, z - 2.0, 0] });
-    await cam(l3([x - 1.5, 11, z + 8.5], [x - 0.5, 9, z + 8], ease(u)), [x, 0.5, z - 0.2]);
+    await cast({ poko: [x - 2.0, z + 0.7, 1.0], mei: [x + 0.1, z + 2.1, 0], sei: [x + 1.3, z - 1.7, -0.4] });
+    await cam(l3([x - 4.2, 11.5, z + 9], [x - 3.2, 9.8, z + 8], ease(u)), [x, 0.7, z]);
   };
   let B = null;
   shots.bell = async (i, u) => {
